@@ -35,7 +35,9 @@ except Exception as e:
     _MP_IMPORT_ERROR = e
 
 from .haar_5pt import align_face_5pt
+from .haar_5pt import align_face_5pt
 from .camera_display import CameraDisplay
+import src.ui_utils as ui
 
 
 # -------------------------
@@ -412,66 +414,68 @@ def main():
             shown = 0
 
             for i, f in enumerate(faces):
-                cv2.rectangle(vis, (f.x1, f.y1), (f.x2, f.y2), (0, 255, 0), 2)
+                # Highlight face with corners
+                ui.draw_corners(vis, (f.x1, f.y1, f.x2, f.y2), ui.UIColors.CYAN, thickness=2, length_factor=0.25)
+                
                 for x, y in f.kps.astype(int):
-                    cv2.circle(vis, (int(x), int(y)), 2, (0, 255, 0), -1)
+                    cv2.circle(vis, (int(x), int(y)), 2, ui.UIColors.GREEN, -1)
+                
                 aligned, _ = align_face_5pt(frame, f.kps, out_size=(112, 112))
                 emb = embedder.embed(aligned)
                 mr = matcher.match(emb)
+                
                 label = mr.name if mr.name is not None else "Unknown"
                 line1 = f"{label}"
-                line2 = f"dist={mr.distance:.3f} sim={mr.similarity:.3f}"
-                color = (0, 255, 0) if mr.accepted else (0, 0, 255)
-                cv2.putText(
+                line2 = f"dist={mr.distance:.3f}"
+                
+                color = ui.UIColors.GREEN if mr.accepted else ui.UIColors.CRIMSON
+                
+                # Main label with background
+                ui.draw_text_with_bg(
                     vis,
                     line1,
                     (f.x1, max(0, f.y1 - 28)),
-                    cv2.FONT_HERSHEY_SIMPLEX,
-                    0.8,
-                    color,
-                    2,
+                    font_scale=0.7,
+                    thickness=2,
+                    color_fg=color,
+                    color_bg=ui.UIColors.BLACK,
+                    alpha=0.6
                 )
-                cv2.putText(
+                
+                # Detail line (distance)
+                ui.draw_text_with_bg(
                     vis,
                     line2,
                     (f.x1, max(0, f.y1 - 6)),
-                    cv2.FONT_HERSHEY_SIMPLEX,
-                    0.6,
-                    color,
-                    2,
+                    font_scale=0.5,
+                    thickness=1,
+                    color_fg=ui.UIColors.WHITE,
+                    color_bg=ui.UIColors.BLACK,
+                    alpha=0.4
                 )
+                
                 if y0 + thumb <= h and shown < 4:
                     vis[y0 : y0 + thumb, x0 : x0 + thumb] = aligned
-                    cv2.putText(
+                    ui.draw_text_with_bg(
                         vis,
                         f"{i+1}:{label}",
                         (x0, y0 - 6),
-                        cv2.FONT_HERSHEY_SIMPLEX,
-                        0.55,
-                        color,
-                        2,
+                        font_scale=0.5,
+                        color_fg=color,
+                        color_bg=ui.UIColors.BLACK
                     )
                     y0 += thumb + pad
                     shown += 1
 
             if show_debug:
                 dbg = f"kpsLeye=({f.kps[0,0]:.0f},{f.kps[0,1]:.0f})"
-                cv2.putText(
-                    vis,
-                    dbg,
-                    (10, h - 20),
-                    cv2.FONT_HERSHEY_SIMPLEX,
-                    0.6,
-                    (255, 255, 255),
-                    2,
-                )
+                ui.draw_text_with_bg(vis, dbg, (10, h - 20), font_scale=0.6)
 
             header = f"IDs={len(matcher._names)} thr(dist)={matcher.dist_thresh:.2f}"
             if fps is not None:
                 header += f" fps={fps:.1f}"
-            cv2.putText(
-                vis, header, (10, 28), cv2.FONT_HERSHEY_SIMPLEX, 0.75, (0, 255, 0), 2
-            )
+            
+            ui.draw_header(vis, header)
 
             cv2.imshow("recognize_new", vis)
             key = cv2.waitKey(1) & 0xFF

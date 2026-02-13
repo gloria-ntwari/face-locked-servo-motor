@@ -4,9 +4,9 @@ A **research-grade, CPU-first face recognition system** with **advanced face loc
 
 Built for clarity, stability, and practical deployment on laptops without GPU acceleration.
 
-**Based on:** *Face Recognition with ArcFace ONNX and 5-Point Alignment* by Gabriel Baziramwabo (Rwanda Coding Academy)
+**Based on:** *Face Recognition with ArcFace ONNX and 5-Point Alignment*
 
-**Extended with:** Face Locking, Action Detection, and Behavior History Tracking
+**Extended with:** Face Locking, Action Detection, and Behavior History Tracking for **Gloria**
 
 ---
 
@@ -105,8 +105,8 @@ python3 --version  # Should show Python 3.9+
 
 ```bash
 cd /path/to/your/workspace
-git clone https://github.com/humuraelvin/Face-Recog-onnx.git
-cd Face-Recog-onnx
+# Clone or copy the project files to your local machine
+cd servo_motor_face_tracking
 ```
 
 ### Step 2: Create Virtual Environment

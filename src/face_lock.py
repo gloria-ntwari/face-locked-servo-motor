@@ -34,7 +34,9 @@ from .haar_5pt import Haar5ptDetector, align_face_5pt
 from .embed import ArcFaceEmbedderONNX
 from .action_detector import ActionDetector, Action
 from .face_history_logger import FaceHistoryLogger
+from .face_history_logger import FaceHistoryLogger
 from .camera_display import CameraDisplay
+import src.ui_utils as ui
 
 
 # =====================================================================
@@ -599,8 +601,7 @@ class FaceLockSystem:
 
 def _put_text(img, text: str, xy=(10, 30), scale=0.8, thickness=2):
     """Draw text with white color and black outline."""
-    cv2.putText(img, text, xy, cv2.FONT_HERSHEY_SIMPLEX, scale, (0, 0, 0), thickness + 2)
-    cv2.putText(img, text, xy, cv2.FONT_HERSHEY_SIMPLEX, scale, (255, 255, 255), thickness)
+    ui.draw_text_with_bg(img, text, xy, font_scale=scale, thickness=thickness, color_fg=ui.UIColors.WHITE, color_bg=ui.UIColors.BLACK, alpha=0.6)
 
 
 def main():
@@ -673,58 +674,53 @@ def main():
                 
                 # Color: green for target locked, yellow for recognized, red for unknown
                 if identity == result["locked_identity"] and result["state"] == "locked":
-                    color = (0, 255, 0)  # Green for locked target
+                    color = ui.UIColors.GREEN  # Green for locked target
                 elif identity != "Unknown":
-                    color = (0, 255, 255)  # Yellow for recognized
+                    color = ui.UIColors.CYAN  # Cyan for recognized
                 else:
-                    color = (0, 0, 255)  # Red for unknown
+                    color = ui.UIColors.CRIMSON  # Red for unknown
                 
                 # Draw bounding box
-                cv2.rectangle(vis, (x1, y1), (x2, y2), color, 2)
+                ui.draw_corners(vis, (x1, y1, x2, y2), color, thickness=2, length_factor=0.25)
                 
                 # Draw label with confidence
                 label = f"{identity} ({confidence:.2f})"
-                cv2.putText(
+                ui.draw_text_with_bg(
                     vis,
                     label,
                     (x1, max(20, y1 - 8)),
-                    cv2.FONT_HERSHEY_SIMPLEX,
-                    0.6,
-                    color,
-                    2,
+                    font_scale=0.5,
+                    thickness=1,
+                    color_fg=color,
+                    color_bg=ui.UIColors.BLACK,
+                    alpha=0.6
                 )
 
             # Draw state indicator
             state_text = result["state"].upper()
             if result["state"] == "locked":
-                state_color = (0, 255, 0)
+                state_color = ui.UIColors.GREEN
             elif result["state"] == "lost":
-                state_color = (0, 165, 255)
+                state_color = ui.UIColors.AMBER
             else:
-                state_color = (0, 0, 255)
+                state_color = ui.UIColors.CRIMSON
 
-            cv2.rectangle(vis, (5, 5), (W - 5, 50), (0, 0, 0), -1)
-            cv2.putText(
-                vis,
-                f"Lock: {state_text} | Target: {result['locked_identity']}",
-                (15, 35),
-                cv2.FONT_HERSHEY_SIMPLEX,
-                0.8,
-                state_color,
-                2,
-            )
+            # Header bar
+            ui.draw_header(vis, f"Lock: {state_text} | Target: {result['locked_identity']}", color=state_color)
 
-            # Draw detected face if locked
+            # Draw detected face if locked (main focus)
             if result["state"] in ("locked", "lost") and result["face_box"]:
                 x1, y1, x2, y2 = result["face_box"]
                 color = state_color
                 thickness = 3 if result["state"] == "locked" else 2
-                cv2.rectangle(vis, (x1, y1), (x2, y2), color, thickness)
+                
+                # Highlight locked face with corners
+                ui.draw_corners(vis, (x1, y1, x2, y2), color, thickness=thickness, length_factor=0.4)
 
                 # Draw landmarks
                 if result["face_kps"] is not None:
                     for (x, y) in result["face_kps"].astype(int):
-                        cv2.circle(vis, (int(x), int(y)), 3, color, -1)
+                        cv2.circle(vis, (int(x), int(y)), 2, color, -1)
 
                 # Draw info
                 info_y = y1 - 10 if y1 > 40 else y2 + 20
@@ -734,27 +730,25 @@ def main():
                 else:
                     time_text = ""
 
-                cv2.putText(
+                ui.draw_text_with_bg(
                     vis,
                     conf_text + time_text,
                     (x1, info_y),
-                    cv2.FONT_HERSHEY_SIMPLEX,
-                    0.6,
-                    color,
-                    2,
+                    font_scale=0.6,
+                    color_fg=color,
+                    color_bg=ui.UIColors.BLACK
                 )
 
                 # Show actions detected
                 if result["actions"]:
                     action_text = " | ".join([a.action_type for a in result["actions"]])
-                    cv2.putText(
+                    ui.draw_text_with_bg(
                         vis,
                         f"Actions: {action_text}",
                         (x1, info_y + 25),
-                        cv2.FONT_HERSHEY_SIMPLEX,
-                        0.6,
-                        (0, 255, 255),
-                        2,
+                        font_scale=0.6,
+                        color_fg=ui.UIColors.AMBER,
+                        color_bg=ui.UIColors.BLACK
                     )
 
             # FPS
@@ -765,14 +759,13 @@ def main():
                 frames = 0
                 t0 = time.time()
 
-            cv2.putText(
+            ui.draw_text_with_bg(
                 vis,
                 f"FPS: {fps:.1f}",
-                (W - 150, 30),
-                cv2.FONT_HERSHEY_SIMPLEX,
-                0.7,
-                (0, 255, 0),
-                2,
+                (W - 120, 28),
+                font_scale=0.6,
+                color_fg=ui.UIColors.GREEN,
+                color_bg=ui.UIColors.BLACK
             )
 
             cv2.imshow("Face Locking", vis)
